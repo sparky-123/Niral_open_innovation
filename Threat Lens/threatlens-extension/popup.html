@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThreatLens Live Guard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 350px;
+      background: #070d1a;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+      padding: 14px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #4f46e5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.25);
+    }
+    .title { font-size: 14px; font-weight: 700; color: #fff; }
+    .sub { font-size: 10px; color: #94a3b8; margin-top: 1px; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 600;
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #f59e0b;
+    }
+    .dot.cloud { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .dot.local-api { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
+    .dot.fallback { background: #f59e0b; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .stat-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .stat-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-val { font-size: 20px; font-weight: 800; color: #fff; margin-top: 2px; }
+    .stat-val.danger { color: #fb7185; }
+
+    .section-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      margin: 10px 0 6px;
+    }
+
+    .toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #1e293b;
+      border-radius: 11px;
+      padding: 8px 11px;
+    }
+    .toggle-name { font-size: 12px; font-weight: 600; color: #f1f5f9; }
+    .toggle-desc { font-size: 10px; color: #64748b; margin-top: 1px; }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #334155;
+      border-radius: 9999px;
+      transition: 0.2s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    input:checked + .slider { background: #0284c7; }
+    input:checked + .slider:before { transform: translateX(16px); }
+
+    .alerts-box {
+      margin-top: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid #1e293b;
+      border-radius: 11px;
+      padding: 8px 10px;
+      max-height: 92px;
+      overflow-y: auto;
+    }
+    .alert-empty { font-size: 11px; color: #64748b; text-align: center; padding: 6px 0; }
+    .alert-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.7);
+    }
+    .alert-item:last-child { border-bottom: none; }
+    .alert-reason { color: #fda4af; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .alert-meta { color: #94a3b8; font-size: 10px; flex-shrink: 0; }
+
+    .dash-btn {
+      margin-top: 12px;
+      width: 100%;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .dash-btn:hover { opacity: 0.92; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <div class="logo">TL</div>
+      <div>
+        <div class="title">ThreatLens</div>
+        <div class="sub">Silent When Safe • Alerts Only On Threats</div>
+      </div>
+    </div>
+    <button id="statusBtn" type="button" class="status-pill" title="Click to refresh backend connection">
+      <span id="statusDot" class="dot"></span>
+      <span id="statusText">Checking...</span>
+    </button>
+  </header>
+
+  <section class="stats">
+    <div class="stat-card">
+      <div class="stat-label">Scanned Today</div>
+      <div id="scannedCount" class="stat-val">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Threats Blocked</div>
+      <div id="blockedCount" class="stat-val danger">0</div>
+    </div>
+  </section>
+
+  <div class="section-title">8-Category Real-Time Guards</div>
+  <section class="toggles">
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-name">Web &amp; Link Auto-Guard</div>
+        <div class="toggle-desc">Inspects tabs &amp; suspicious external links</div>
+      </div>
+      <label class="switch">
+        <input id="toggleWebGuard" type="checkbox" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-name">Email Phishing Auto-Scan</div>
+        <div class="toggle-desc">Scans opened Gmail &amp; Outlook messages</div>
+      </div>
+      <label class="switch">
+        <input id="toggleEmailGuard" type="checkbox" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-name">Images, QR &amp; Chat Guard</div>
+        <div class="toggle-desc">Visible images, QRs &amp; WhatsApp chats</div>
+      </div>
+      <label class="switch">
+        <input id="toggleWhatsappGuard" type="checkbox" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-name">Files, APK &amp; Password Guard</div>
+        <div class="toggle-desc">Downloads, .apk/.exe uploads &amp; breached passwords</div>
+      </div>
+      <label class="switch">
+        <input id="toggleFileGuard" type="checkbox" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+  </section>
+
+  <div class="section-title">Threats Flagged Today</div>
+  <section id="alertsBox" class="alerts-box">
+    <div class="alert-empty">No threats flagged today.</div>
+  </section>
+
+  <button id="launchDashBtn" type="button" class="dash-btn">Inspect in ThreatLens Dashboard</button>
+
+  <script src="popup.js"></script>
+</body>
+</html>
